@@ -1,0 +1,55 @@
+{
+  "test_rows": 30647,
+  "positive_test_rows": 131,
+  "guides": 29,
+  "positive_guides": 24,
+  "point": {
+    "LightGBM": {
+      "pr_auc_trapezoid": 0.8284631985347017,
+      "ap": 0.8290209134007057,
+      "macro_ap_positive_guides": 0.8312138298367212
+    },
+    "MBTF": {
+      "pr_auc_trapezoid": 0.7824507620710068,
+      "ap": 0.7830785665585758,
+      "macro_ap_positive_guides": 0.7259516143765699
+    }
+  },
+  "guide_cluster_bootstrap": {
+    "rounds": 1000,
+    "seed": 12345,
+    "valid": 1000,
+    "skipped": 0,
+    "intervals": {
+      "pr_auc_trapezoid": {
+        "observed_delta": 0.046012436463694906,
+        "percentile95": [
+          0.02063522473420177,
+          0.09958702366322005
+        ],
+        "fraction_draws_nonpositive": 0.001
+      },
+      "ap": {
+        "observed_delta": 0.045942346842129944,
+        "percentile95": [
+          0.020826541314364826,
+          0.09928135925379022
+        ],
+        "fraction_draws_nonpositive": 0.001
+      },
+      "macro_ap_positive_guides": {
+        "observed_delta": 0.10526221546015135,
+        "percentile95": [
+          0.02814753790804183,
+          0.21408205185569337
+        ],
+        "fraction_draws_nonpositive": 0.002
+      }
+    }
+  },
+  "guide_ap_comparison": {
+    "higher": 15,
+    "tied": 5,
+    "lower": 4
+  }
+}

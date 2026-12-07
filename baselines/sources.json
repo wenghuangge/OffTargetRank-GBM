@@ -1,0 +1,150 @@
+{
+  "CRISPR-IP": {
+    "repository": "BioinfoVirgo/CRISPR-IP",
+    "commit": "d2b91c8d3a757171311f5b2af4bb89b5f6c8e1df",
+    "files": [
+      {
+        "path": "CRISPR-IP/codes/encoding.py",
+        "source": "codes/encoding.py",
+        "sha256": "3b182584319c357cb4fbaecffb798573db1e70faac276fa00ff09baa8fc5e2c5"
+      },
+      {
+        "path": "CRISPR-IP/codes/CRISPR_IP.py",
+        "source": "codes/CRISPR_IP.py",
+        "sha256": "2531e4924c55b50212b2ae201c4414ce04f1a3c89f1173bcf6d88a81bcf7fe39"
+      }
+    ]
+  },
+  "CRISPR-Net": {
+    "repository": "JasonLinjc/CRISPR-Net",
+    "commit": "0843c485b1d476f899bedb93a7dd2df42547c1e1",
+    "files": [
+      {
+        "path": "CRISPR-Net/code/evaluate_CRISPR_Net.py",
+        "source": "code/evaluate_CRISPR_Net.py",
+        "sha256": "16fb612c8fb95dfd830f54ffd9859dbf435107e7b45355e6c61471bd2d4f35fd"
+      },
+      {
+        "path": "CRISPR-Net/code/Encoder_sgRNA_off.py",
+        "source": "code/Encoder_sgRNA_off.py",
+        "sha256": "b0bf97d757a75b31607a2fdc76ff8800b9be63a154945a62631ae95158eb616e"
+      }
+    ]
+  },
+  "R-CRISPR": {
+    "repository": "lyotvincent/CRISPR-M",
+    "commit": "6ade4696e287c155deaf549c1d3ad9f9476519e5",
+    "files": [
+      {
+        "path": "CRISPR-M/test/1indel/R-CRISPR/R-CRISPR.py",
+        "source": "test/1indel/R-CRISPR/R-CRISPR.py",
+        "sha256": "862c67f470c81bfde355be9b4d957c7019bec863d4de7d0429d69f33c43a7b52"
+      },
+      {
+        "path": "CRISPR-M/codes/encoding.py",
+        "source": "codes/encoding.py",
+        "sha256": "e1a4709bf05bfea282870f5b4d3c5025b7e5a3f5a456d69f4b74e6ad2c92bafb"
+      }
+    ]
+  },
+  "CNN_std": {
+    "repository": "lyotvincent/CRISPR-M",
+    "commit": "6ade4696e287c155deaf549c1d3ad9f9476519e5",
+    "files": [
+      {
+        "path": "CRISPR-M/test/3mismatch/CNN_std/cnn_std_keras.py",
+        "source": "test/3mismatch/CNN_std/cnn_std_keras.py",
+        "sha256": "b4c6a30c93656ecd714953bc10c0bd15892d6abf6025ba6f6fa40a484e5219fa"
+      },
+      {
+        "path": "CRISPR-M/test/3mismatch/CNN_std/load_4_cnn_std.py",
+        "source": "test/3mismatch/CNN_std/load_4_cnn_std.py",
+        "sha256": "b4cd31a830ea08bad0d0c6d7ac8c2366e98de388b908013bd212e9c4b3278992"
+      }
+    ]
+  },
+  "CnnCrispr": {
+    "repository": "LQYoLH/CnnCrispr",
+    "commit": "d11ee9a1cc075446ee1a1890fb5f88840167f200",
+    "files": [
+      {
+        "path": "CnnCrispr/CnnCrispr_code/model_get.py",
+        "source": "CnnCrispr_code/model_get.py",
+        "sha256": "5a552da21989d6da29dbd77fd0303d68c7b1033402ab82850fd67a42547f8aa3"
+      },
+      {
+        "path": "CnnCrispr/CnnCrispr_code/data_preprocess.py",
+        "source": "CnnCrispr_code/data_preprocess.py",
+        "sha256": "697969078336a56f02d09e46ceb9890f01ee834970519d25be99abf5b522c40d"
+      },
+      {
+        "path": "CnnCrispr/CnnCrispr_final/Encoded_data/Class/keras_GloVeVec_5_100_10000.csv",
+        "source": "CnnCrispr_final/Encoded_data/Class/keras_GloVeVec_5_100_10000.csv",
+        "sha256": "74218db85c7ef4d857067e9f8a0c16db701afc627c05e87627a55a2e6385327c"
+      }
+    ]
+  },
+  "DeepCRISPR": {
+    "repository": "bm2-lab/DeepCRISPR",
+    "commit": "ac94e010de0f411f3931ccbebf16013b44d00e70",
+    "files": [
+      {
+        "path": "DeepCRISPR/deepcrispr/deepcrispr_src.py",
+        "source": "deepcrispr/deepcrispr_src.py",
+        "sha256": "34032ab42c4390d439df21ecba8e9fb659da4b6e9d51437fa463d4663450b9f0"
+      },
+      {
+        "path": "DeepCRISPR/deepcrispr/utils.py",
+        "source": "deepcrispr/utils.py",
+        "sha256": "d3b17e0d5cb2723ef1c686d7005782736c1011ab7e14c0da79b05c06c2c34930"
+      }
+    ]
+  },
+  "CRISPR-DIPOFF": {
+    "repository": "tzpranto/CRISPR-DIPOFF",
+    "commit": "b2d0f0e672ce3ac63d2932dad26e74c4a68d7634",
+    "files": [
+      {
+        "path": "CRISPR-DIPOFF/RNN Experiments/BEST RNN LSTM GRU Model.ipynb",
+        "source": "RNN Experiments/BEST RNN LSTM GRU Model.ipynb",
+        "sha256": "f9070582cc043c803c37dd6a75ce1b5e9671771cc6f146cdd817aac4dff796a0"
+      }
+    ]
+  },
+  "AttnToMismatch": {
+    "repository": "qiaoliuhub/AttnToCrispr",
+    "commit": "937b397547a0bab9306893524134e1086e238dc0",
+    "files": [
+      {
+        "path": "AttnToMismatch/config.py",
+        "source": "models/deepCrispr_OT/config.py",
+        "sha256": "8938c382b09a13eb1bda2d11974514a6535b42260cdaa7d9e2921ebb6c743143"
+      },
+      {
+        "path": "AttnToMismatch/attention_setting.py",
+        "source": "models/deepCrispr_OT/attention_setting.py",
+        "sha256": "bca0b63e6ca08286686883cacb0d9fa2ea9155501f324227ee4a09aeea5b99fd"
+      },
+      {
+        "path": "AttnToMismatch/Sublayers.py",
+        "source": "Sublayers.py",
+        "sha256": "a4e371158a769fcd65a8e4639d935394f5a6a077e9b3a90484e6628757f3b735"
+      },
+      {
+        "path": "AttnToMismatch/Layers.py",
+        "source": "Layers.py",
+        "sha256": "ae7fa106888aea76161d6b9ffe3c9378fc9175fa5be99914ce8c455e9e0fa069"
+      },
+      {
+        "path": "AttnToMismatch/attention_model.py",
+        "source": "attention_model.py",
+        "sha256": "23fd616c15921840fd04819556c8364f5023ba498282f58cb7c10c0e031c647f"
+      },
+      {
+        "path": "AttnToMismatch/utils.py",
+        "source": "utils.py",
+        "sha256": "fe38c17fc1ca6af65d14f4f3be5c9216a0c85df5925ffac31cd6e7ba4acd6551"
+      }
+    ]
+  }
+}

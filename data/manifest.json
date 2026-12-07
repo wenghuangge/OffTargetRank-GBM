@@ -1,0 +1,50 @@
+[
+  {
+    "path": "raw/circle_seq.csv",
+    "upstream_name": "CIRCLE_seq.csv",
+    "url": "https://raw.githubusercontent.com/Yang-k955/CRISPR-MCA/7f462530ff800f2d44259f496784354aeb201bc6/Data/DataSets/Indel/CIRCLE_seq.csv",
+    "sha256": "19b7d9f43a9df5cdd5383e1bac971e8681db4d42d631844fad854c9941605a02",
+    "bytes": 51520912,
+    "group": "main"
+  },
+  {
+    "path": "raw/crisot_score_param.csv",
+    "upstream_name": "crisot_score_param.csv",
+    "url": "https://zenodo.org/api/records/16919378/files/crisot_score_param.csv/content",
+    "sha256": "dbc23697ed75b1e5f6902b041ef318bd5de4c9e259630c28f9f371ba56f59ff3",
+    "bytes": 6361,
+    "group": "main"
+  },
+  {
+    "path": "raw/deepcrispr.csv",
+    "upstream_name": "all_data.csv",
+    "url": "https://zenodo.org/api/records/16919378/files/all_data.csv/content",
+    "sha256": "e384b252ef1b9f723836af997103c16209553aa78407e3b9f9c70e91c7605b44",
+    "bytes": 37082503,
+    "group": "main"
+  },
+  {
+    "path": "raw/site_seq.csv",
+    "upstream_name": "SITE.csv",
+    "url": "https://raw.githubusercontent.com/Yang-k955/CRISPR-MCA/7f462530ff800f2d44259f496784354aeb201bc6/Data/DataSets/Mismatch/SITE.csv",
+    "sha256": "f8105dc67ac9e4930073e3913454f58699d01f7638c99d3ed1f4f542bc6b6f22",
+    "bytes": 11325543,
+    "group": "main"
+  },
+  {
+    "path": "external/GUIDEseq_test.csv",
+    "upstream_name": "GUIDEseq_test.csv",
+    "url": "https://media.githubusercontent.com/media/mochew/CrisprPr/d207ce0b5e5f7c1d9ba47d5d0f19edc8f2beafc2/data/test_data/GUIDEseq_test.csv",
+    "sha256": "1c83bcffbbebe298494040964a70674ee0cf910a13cc5e28d1fcfbdd39cce91c",
+    "bytes": 74300486,
+    "group": "guide-seq"
+  },
+  {
+    "path": "external/MBTF_best_model.pth",
+    "upstream_name": "MBTF_best_model.pth",
+    "url": "https://media.githubusercontent.com/media/JahanGit/CRISPR-MBTF/b70aca8bde8d492e83b48f7de394ee2594df1f85/model/MBTF_best_model.pth",
+    "sha256": "26d7100b4e39d2f9bb3c99ab8257cb8e7b6873c1a7c606a79ed95164b8cafbc0",
+    "bytes": 12591982,
+    "group": "mbtf"
+  }
+]

@@ -1,0 +1,36 @@
+[
+  {
+    "dataset": "site",
+    "baseline": "R-CRISPR",
+    "records": 43547,
+    "pos": 753,
+    "biological_guides": 9,
+    "positive_guides": 9,
+    "main_auc": 0.879644847633969,
+    "baseline_auc": 0.821405522125548,
+    "difference": 0.058239325508421036,
+    "lower": 0.03982625494306202,
+    "upper": 0.09527112512679714,
+    "draws": 10000,
+    "seed": 12345,
+    "row_sha256": "84fe6707ac423f8385b754878372461ad25a1e569d8a4dbeb9236eb1b68a29b4",
+    "label_sha256": "55cad9cb0b019c73e6756a9dcfdacbb3db9af938313d136a547b82039f5290fe"
+  },
+  {
+    "dataset": "circle",
+    "baseline": "CRISPR-IP",
+    "records": 116990,
+    "pos": 1474,
+    "biological_guides": 10,
+    "positive_guides": 10,
+    "main_auc": 0.7591677519797043,
+    "baseline_auc": 0.7445763077183573,
+    "difference": 0.014591444261347064,
+    "lower": -0.004667111275837954,
+    "upper": 0.0656833467619643,
+    "draws": 10000,
+    "seed": 12345,
+    "row_sha256": "f9d1fd94fdd2f56c705c9b80ce8f34e5413c23e71219aafee522341a6e47e6d4",
+    "label_sha256": "a7718282b9e616a05765568b2334c2122f149b10959e8eef239f0bde3b2200e8"
+  }
+]
