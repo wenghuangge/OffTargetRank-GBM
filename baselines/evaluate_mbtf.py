@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""使用作者官方checkpoint精确复现CRISPR-MBTF的DeepCRISPR指标。
+"""Recompute CRISPR-MBTF metrics on DeepCRISPR from the authors' checkpoint.
 
-本程序保持作者Notebook中的三分支编码顺序、模型结构、随机种子12345、
-分层80/20按行拆分和0.5分类阈值。它不重新训练模型，而是加载作者公开的
-``MBTF_best_model.pth``，在论文对应的20%测试集上重新推理并计算六项指标。
+The encoder, three-branch architecture and test split follow the authors' notebook.
+The default run loads MBTF_best_model.pth and evaluates six metrics on the
+stratified 20% test split (seed 12345), using 0.5 as the classification threshold.
 
-为降低本地资源占用，PyTorch和底层数值库均限制为单CPU线程。
+PyTorch uses one CPU thread, and the numerical libraries default to one thread.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import os
 import random
 from pathlib import Path
 
-# 必须在导入NumPy和PyTorch前设置线程环境变量，避免底层库占满CPU。
+# Set thread limits before importing NumPy and PyTorch.
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
@@ -41,7 +41,7 @@ from torch.utils.data import DataLoader, Dataset
 
 
 def set_seed(seed: int) -> None:
-    """固定Python、NumPy和PyTorch随机状态，并限制PyTorch为单线程。"""
+    """Seed Python, NumPy and PyTorch and limit PyTorch to one CPU thread."""
     os.environ["PYTHONHASHSEED"] = str(seed)
     random.seed(seed)
     np.random.seed(seed)
@@ -51,10 +51,10 @@ def set_seed(seed: int) -> None:
 
 
 def encoding_a(sgrna: str, target: str) -> np.ndarray:
-    """构造作者A分支的8×序列长度配对编码。
+    """Encode each alignment column using the eight channels of branch A.
 
-    前4行表示A/T/C/G，第5和第6行表示两侧bulge，第7行表示错配，
-    第8行表示PAM区域。该实现保持作者公开Notebook的数值规则。
+    Rows 1–4 encode A/T/C/G, rows 5–6 distinguish the two sides of a gap,
+    row 7 flags a mismatch and row 8 marks the PAM.
     """
     valid = {"A", "T", "C", "G"}
     sgrna = "".join(c if c in valid else "-" for c in sgrna)
@@ -84,8 +84,8 @@ def encoding_a(sgrna: str, target: str) -> np.ndarray:
 
 
 def encoding_b(sgrna: str, target: str, *epi: str) -> np.ndarray:
-    """构造作者B分支的12×序列长度序列与表观遗传编码。"""
-    # 严格保持作者Notebook的参数顺序：target_epi_1..4后接off_epi_1..4。
+    """Encode sequence pairs and epigenetic signals in the 12 channels of branch B."""
+    # Preserve the notebook's channel order: target_epi_1..4, followed by off_epi_1..4.
     valid = {"A", "T", "C", "G"}
     sgrna = "".join(c if c in valid else "-" for c in sgrna)
     target = "".join(c if c in valid else "-" for c in target)
@@ -111,7 +111,7 @@ def encoding_b(sgrna: str, target: str, *epi: str) -> np.ndarray:
         if n - 3 <= i < n + 3:
             out[7, i] = 1
 
-    # 作者代码按相邻输入两两配对，形成4行表观遗传比较信号。
+    # The notebook compares adjacent input tracks to produce four additional channels.
     pairs = [(epi[0], epi[1]), (epi[2], epi[3]), (epi[4], epi[5]), (epi[6], epi[7])]
     for row, (target_epi, sgrna_epi) in enumerate(pairs, start=8):
         target_epi = str(target_epi).upper()
@@ -134,7 +134,7 @@ def encoding_b(sgrna: str, target: str, *epi: str) -> np.ndarray:
 
 
 def encoding_c(sgrna: str, target: str, scores: pd.DataFrame) -> np.ndarray:
-    """构造作者C分支的9×序列长度编码：A分支8行加CRISOT分数1行。"""
+    """Append one row of CRISOT scores to the eight branch A channels."""
     base = encoding_a(sgrna, target)
     n = base.shape[1]
     out = np.zeros((9, n), dtype=np.float32)
@@ -154,10 +154,10 @@ def encoding_c(sgrna: str, target: str, scores: pd.DataFrame) -> np.ndarray:
 
 
 class EncodedDataset(Dataset):
-    """按作者三分支格式即时编码DeepCRISPR样本。"""
+    """Encode the three CRISPR-MBTF inputs for each DeepCRISPR record on demand."""
 
     def __init__(self, frame: pd.DataFrame, scores: pd.DataFrame):
-        """保存样本表、CRISOT参数表以及8个表观遗传字段名。"""
+        """Store the records, the CRISOT score table and the eight epigenetic column names."""
         self.frame = frame.reset_index(drop=True)
         self.scores = scores
         self.epi_cols = [f"target_epi_{i}" for i in range(1, 5)] + [
@@ -165,11 +165,11 @@ class EncodedDataset(Dataset):
         ]
 
     def __len__(self) -> int:
-        """返回数据集样本数。"""
+        """Return the number of candidate records."""
         return len(self.frame)
 
     def __getitem__(self, idx: int):
-        """返回单个样本的A/B/C三分支输入及二分类标签。"""
+        """Return the three branch inputs and the binary label for one record."""
         row = self.frame.iloc[idx]
         sgrna, target = row["target_dna"], row["off_seq"]
         epi = [row[c] for c in self.epi_cols]
@@ -181,7 +181,7 @@ class EncodedDataset(Dataset):
 
 
 def collate(batch):
-    """将一批可变长度样本补齐并转换成PyTorch张量。"""
+    """Pad each branch to its longest sequence in the batch and return PyTorch tensors."""
     labels = torch.tensor([x[1] for x in batch], dtype=torch.int64)
     result = []
     for branch in range(3):
@@ -193,10 +193,10 @@ def collate(batch):
 
 
 class PositionalEncoding(nn.Module):
-    """作者Transformer使用的固定正弦/余弦位置编码。"""
+    """Fixed sinusoidal positional encoding from the authors' Transformer."""
 
     def __init__(self, d_model: int, max_len: int = 5000):
-        """预先生成最大长度范围内的位置向量并注册为非训练参数。"""
+        """Precompute positional vectors and register them as a buffer."""
         super().__init__()
         position = torch.arange(max_len).unsqueeze(1)
         div_term = torch.exp(
@@ -208,15 +208,15 @@ class PositionalEncoding(nn.Module):
         self.register_buffer("pe", pe)
 
     def forward(self, x):
-        """将位置编码加到投影后的序列表示上。"""
+        """Add positional vectors to the projected sequence."""
         return x + self.pe[:, : x.size(1), :]
 
 
 class SequenceTransformer(nn.Module):
-    """单个输入分支的两层Transformer编码器。"""
+    """Two-layer Transformer encoder for one input branch."""
 
     def __init__(self, input_dim: int):
-        """把输入通道投影到128维，并建立两层四头Transformer。"""
+        """Project the inputs to 128 dimensions and build two layers with four heads each."""
         super().__init__()
         self.input_proj = nn.Linear(input_dim, 128)
         self.pos_encoder = PositionalEncoding(128)
@@ -226,15 +226,15 @@ class SequenceTransformer(nn.Module):
         self.transformer = nn.TransformerEncoder(layer, num_layers=2)
 
     def forward(self, x):
-        """投影输入、加入位置编码，并对序列位置做平均池化。"""
+        """Encode the projected inputs and average over sequence positions."""
         return self.transformer(self.pos_encoder(self.input_proj(x))).mean(dim=1)
 
 
 class CrisprMBTF(nn.Module):
-    """CRISPR-MBTF三分支Transformer、注意力融合和二分类头。"""
+    """Three Transformer branches with attention-based fusion and a binary classifier."""
 
     def __init__(self):
-        """建立8、12和9通道分支，以及分支注意力与二分类网络。"""
+        """Build the 8-, 12- and 9-channel branches, attention layer and classifier."""
         super().__init__()
         self.transformer_branches = nn.ModuleList(
             [SequenceTransformer(x) for x in (8, 12, 9)]
@@ -246,7 +246,7 @@ class CrisprMBTF(nn.Module):
         )
 
     def forward(self, inputs):
-        """编码三个分支，计算分支注意力权重并输出二分类logits。"""
+        """Combine branch representations by attention and return the two class logits."""
         features = torch.stack(
             [m(x) for m, x in zip(self.transformer_branches, inputs)], dim=1
         )
@@ -260,8 +260,8 @@ class CrisprMBTF(nn.Module):
 
 
 def evaluate(model, loader, device, rows, prediction_path: Path | None = None):
-    """在指定数据上推理并计算论文使用的六项评价指标。"""
-    # 评估阶段关闭Dropout和梯度计算，降低内存与计算开销。
+    """Compute the six evaluation metrics used in the CRISPR-MBTF paper."""
+    # Disable dropout and gradient tracking for inference.
     model.eval()
     labels, probs = [], []
     with torch.inference_mode():
@@ -271,13 +271,13 @@ def evaluate(model, loader, device, rows, prediction_path: Path | None = None):
             labels.extend(y.numpy().tolist())
     y = np.asarray(labels)
     p = np.asarray(probs)
-    # 与作者评估保持一致，使用概率严格大于0.5作为阳性判断。
+    # The authors' decision rule uses a strict threshold: p > 0.5.
     pred = (p > 0.5).astype(int)
     tn, fp, fn, tp = confusion_matrix(y, pred).ravel()
     precision = tp / (tp + fp) if tp + fp else 0.0
     recall = tp / (tp + fn) if tp + fn else 0.0
     pr_precision, pr_recall, _ = precision_recall_curve(y, p)
-    # 可选保存逐样本标签和概率，便于和我们的模型进行配对bootstrap。
+    # Save per-record labels and scores for paired bootstrap comparisons if requested.
     if prediction_path is not None:
         prediction_path.parent.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(prediction_path, rows=rows, y=y, p=p)
@@ -302,7 +302,7 @@ def evaluate(model, loader, device, rows, prediction_path: Path | None = None):
 
 
 def main() -> None:
-    """读取本目录中的数据和checkpoint，执行测试集或全数据推理。"""
+    """Evaluate the released checkpoint on the held-out split or the full dataset."""
     from paths import RAW, ASSETS, OUTPUT, check_split
 
     outdir = OUTPUT / "CRISPR-MBTF" / "deep"
@@ -329,7 +329,7 @@ def main() -> None:
     parser.add_argument(
         "--check-files",
         action="store_true",
-        help="只检查数据和checkpoint是否存在，不执行模型推理。",
+        help="Check the input files and checkpoint hash, then exit before inference.",
     )
     args = parser.parse_args()
     if args.scope == "all" and args.output == outdir / "metrics.json":
@@ -341,7 +341,7 @@ def main() -> None:
             else "all_predictions.npz"
         )
 
-    # 在加载大型模型前先检查所有输入文件，给出清晰的缺失文件信息。
+    # Report all missing inputs together before loading the checkpoint.
     required = [
         args.data_dir / "deepcrispr.csv",
         args.data_dir / "crisot_score_param.csv",
@@ -349,7 +349,7 @@ def main() -> None:
     ]
     missing = [str(path) for path in required if not path.is_file()]
     if missing:
-        raise FileNotFoundError("缺少复现文件：" + ", ".join(missing))
+        raise FileNotFoundError("Missing input files: " + ", ".join(missing))
     from paths import sha256
 
     if (
@@ -358,13 +358,13 @@ def main() -> None:
     ):
         raise ValueError("Checkpoint SHA-256 differs from the official weight.")
     if args.check_files:
-        print("数据、CRISOT参数和官方checkpoint均已就绪。")
+        print("Dataset and CRISOT score table found. Official checkpoint hash verified.")
         return
 
     set_seed(12345)
     data = pd.read_csv(args.data_dir / "deepcrispr.csv")
     scores = pd.read_csv(args.data_dir / "crisot_score_param.csv", index_col=0)
-    # validation严格重建论文的分层80/20测试集；all用于导出全数据预测。
+    # "validation" selects the held-out 20%; "all" exports predictions for every row.
     if args.scope == "validation":
         _, selected = train_test_split(
             data, test_size=0.2, stratify=data["label"], random_state=12345
@@ -372,7 +372,7 @@ def main() -> None:
         check_split("deep", selected.index.to_numpy(), data["label"].to_numpy())
     else:
         selected = data
-    # 不打乱测试顺序且不启用多进程DataLoader，保证索引稳定并控制资源。
+    # Keep test records in split order and load them in the current process.
     loader = DataLoader(
         EncodedDataset(selected, scores),
         batch_size=args.batch_size,
@@ -382,7 +382,7 @@ def main() -> None:
     )
     device = torch.device(args.device)
     model = CrisprMBTF().to(device)
-    # 加载作者官方权重；strict=True可检测模型结构或参数名称是否不一致。
+    # Strict loading checks that the parameter names and shapes match the checkpoint.
     state = torch.load(args.checkpoint, map_location=device, weights_only=True)
     model.load_state_dict(state, strict=True)
     metrics = evaluate(

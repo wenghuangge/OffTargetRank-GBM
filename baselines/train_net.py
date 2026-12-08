@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CRISPR-Net 冻结划分、单线程、单种子、单次训练；训练损失早停。"""
+"""Fit CRISPR-Net once on the fixed split using one thread, one seed and training-loss early stopping."""
 import ast, importlib.util, json, time
 from pathlib import Path
 import train_ip as common
@@ -16,7 +16,7 @@ OUTPUT_DIM = 1
 
 
 def build():
-    # 仅提取原文件中的模型函数，不执行其顶层训练/测试入口。
+    # Load just the model functions so the upstream training and evaluation code does not run.
     source = SOURCE / "evaluate_CRISPR_Net.py"
     tree = ast.parse(source.read_text())
     body = [
@@ -59,7 +59,7 @@ def encode(frame, col):
         def encode_pair(a, b):
             return module.Encoder(a, b).on_off_code
 
-    # 保留作者 '_'（生物缺口）与 '-'（补齐）之间的区别。
+    # The upstream encoder uses '_' for alignment gaps and '-' for padding.
     alphabet = "ATGC_-"
     lookup = {c: i for i, c in enumerate(alphabet)}
     lut = np.empty((6, 6, 7), np.float32)
@@ -102,7 +102,7 @@ def run(name, check_only=False):
     if (out / "result.json").exists():
         return
     if (out / "history.json").exists() or (out / "selection/history.json").exists():
-        raise RuntimeError("已有未完成训练，禁止静默重启")
+        raise RuntimeError("Found an incomplete training run. Refusing to restart it automatically.")
     tf.keras.backend.clear_session()
     tf.keras.utils.set_random_seed(123)
     filename, guide_col = common.DATASETS[name]
@@ -135,9 +135,12 @@ def run(name, check_only=False):
         script_sha256=common.sha(Path(__file__)),
         data_sha256=common.sha(file),
         tensorflow=tf.__version__,
-        scope="作者架构/参数；我们的按数据集独立随机划分，非作者论文原始协议",
+        scope=(
+            "Authors' architecture and hyperparameters, evaluated on this benchmark's "
+            "fixed random split for each dataset."
+        ),
     )
-    # 单次训练使用完整训练部分；仅监控训练损失，不接触测试集。
+    # Fit once on all compatible training rows and use their loss for early stopping.
     manifest.update(
         fit_train=len(tr),
         validation=0,

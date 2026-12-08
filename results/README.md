@@ -1,6 +1,6 @@
-# 论文结果与图表
+# Manuscript tables and figures
 
-从仓库根目录运行下列命令，可以用归档统计量生成定稿中的表 4–12、补充表 S1/S4/S5/S6、图 2 和图 3。脚本输出至 `outputs/paper/`。主表按未舍入的指标确定最高值，同一批测试记录才参与比较。图和表使用已完成的实验结果，无需训练模型。
+Run these commands from the repository root. The first writes Tables 4–12 and Supplementary Tables S1, S4, S5 and S6 to `outputs/paper/tables.md` using only the Python standard library. To also generate Figures 2 and 3 as PNG and PDF, install Matplotlib and run the renderer without `--tables-only`. The renderer uses archived results and requires no model training.
 
 ```bash
 python results/render.py --tables-only
@@ -8,40 +8,44 @@ python -m pip install "matplotlib>=3.6"
 python results/render.py
 ```
 
-`--out-dir` 可指定其他输出目录。表格仅需 Python 标准库，图 2 和图 3 同时生成 PNG 与 PDF。图 1 的原始可编辑图见 [模型架构图](figure1_architecture.drawio)，可用 diagrams.net 打开并导出。
+Use `--out-dir` to change the output directory. The main performance tables use unrounded values to identify the best result among models evaluated on the same test records. For Figure 1, open the [editable architecture diagram](figure1_architecture.drawio) in diagrams.net.
 
-| 文件 | 对应结果 | 数据范围与计算方法 |
+## Which files support each result?
+
+| Archived file | Manuscript item | What it contains |
 | --- | --- | --- |
-| [random_split.csv](data/random_split.csv) | 表 4–6、S1 | 记录级分层随机测试。完整测试记录分数按来源区分本文模型、同划分重训和官方权重复评，另列两条已发表的参考值。S1 包含 66,376 条 CIRCLE-seq 无缺口兼容记录。 |
-| [random_split_paired.json](data/random_split_paired.json) | 表 5–6 对应的正文比较 | SITE-seq 上 LightGBM 对 R-CRISPR，CIRCLE-seq 上 LightGBM 对 CRISPR-IP。记录测试集整体梯形 AUPRC 的差值、配对区间、样本数和行号／标签校验值。 |
-| [figure2_pr.csv.gz](data/figure2_pr.csv.gz) | 图 2 | 从 SITE-seq 和 CIRCLE-seq 相同完整测试记录的逐行预测计算精确率–召回率曲线。为压缩文件，仅删除同一召回率下竖直线段的内部点，保留两端与所有折点。脚本重新积分并校验各条曲线的 AUPRC。 |
-| [deep_ablation.csv](data/deep_ablation.csv) | 表 7、图 3 | DeepCRISPR 固定测试集，训练种子为 12345、23456、34567。保存整体 AUPRC 与宏 AP 的均值、样本标准差。宏 AP 在 24 条含阳性的导向序列上等权平均，差值区间比较各配置与完整表示。 |
-| [regional_global_three_seeds.csv](data/regional_global_three_seeds.csv) | 表 8 | 固定配对组成计数，四组比较。归档含三个训练种子的 AUPRC、F1 均值及样本标准差。 |
-| [model_macro_ap.csv](data/model_macro_ap.csv) | 表 9 | 四个模型在五项任务中的宏 AP。随机任务使用完整树模型，每条记录计分；其余任务使用纯序列特征，每个唯一序列对计分一次。 |
-| [circle_thresholds.csv](data/circle_thresholds.csv) | 表 10 | 相同拟合、开发与测试记录，两模型的默认阈值及开发集选定阈值。 |
-| [inference_times.csv](data/inference_times.csv)、[training_cost.csv](data/training_cost.csv) | 表 11、12 | 同机实测。编码加推理取三次总耗时的中位数，训练为同一折的一次拟合。缺测显示为破折号。 |
-| [guide_validation_summary.csv](data/guide_validation_summary.csv) | 表 S4 | 树模型为三种子均值及样本标准差，三个序列网络各报告一次训练。去除 CRISOT、其派生统计和导向序列标识。宏平均仅含有阳性的导向序列（9、10、44 条）。 |
-| [deep_ablation.csv](data/deep_ablation.csv)、[model_macro_ap_differences.csv](data/model_macro_ap_differences.csv)、[sequence_ablation_differences.csv](data/sequence_ablation_differences.csv) | 表 S6A–C | 导向序列配对差及 95% 区间。A 显示完整减对照（归档字段方向相反）；B 为 LightGBM 减 CRISPR-IP；C 为两种输入表示的三种子配对增量。 |
-| [control_contrasts.csv](data/control_contrasts.csv) | 表 S5 | SITE-seq 汉明距离 ≤6、CIRCLE-seq 按 sgRNA 坐标查分及重复记录删减对照。差值方向统一为左列减右列，95% 区间通过导向序列的配对重采样计算。重复删减实验另附两组的三种子平均 AUPRC。 |
+| [random_split.csv](data/random_split.csv) | Tables 4–6 and S1 | Metrics for the stratified record-level split, with each row marked by source. S1 covers the 66,376 CIRCLE-seq records compatible with a 23-position, gap-free input. |
+| [random_split_paired.json](data/random_split_paired.json) | Text accompanying Tables 5–6 | Pooled trapezoidal AUPRC differences and paired intervals for LightGBM versus R-CRISPR on SITE-seq and versus CRISPR-IP on CIRCLE-seq. Includes test-set sizes and checksums for row indices and labels. |
+| [figure2_pr.csv.gz](data/figure2_pr.csv.gz) | Figure 2 | Precision–recall curves from predictions on the full SITE-seq and CIRCLE-seq test sets. The archive omits interior points on vertical segments at the same recall, preserving the endpoints and all changes in direction. The rendering script integrates each curve and verifies its AUPRC. |
+| [deep_ablation.csv](data/deep_ablation.csv) | Table 7 and Figure 3 | Means and sample standard deviations of pooled AUPRC and macro AP on the fixed DeepCRISPR test set across training seeds 12345, 23456 and 34567. Macro AP averages AP over 24 guides with positive candidates. Intervals compare each variant with the full representation. |
+| [regional_global_three_seeds.csv](data/regional_global_three_seeds.csv) | Table 8 | Three-seed means and sample standard deviations of AUPRC and F1 for four feature sets. All four retain the pair-composition counts. |
+| [model_macro_ap.csv](data/model_macro_ap.csv) | Table 9 | Macro AP for four models across five tasks using the fixed configurations. On the random splits the full LightGBM model scores each record. The other tasks compare sequence-only inputs and score each unique sequence pair once. |
+| [circle_thresholds.csv](data/circle_thresholds.csv) | Table 10 | Two models evaluated on the same fitting, development and test records, using either the default threshold or the threshold selected on the development set. |
+| [inference_times.csv](data/inference_times.csv), [training_cost.csv](data/training_cost.csv) | Tables 11–12 | Timings on the same machine. Encoding plus inference time is the median of three runs. Training time is for one fit on the same fold. A dash marks an unmeasured configuration. |
+| [guide_validation_summary.csv](data/guide_validation_summary.csv) | Table S4 | Three-seed means and sample standard deviations for the tree models and one training run for each of the three sequence networks. The comparison omits CRISOT, its derived summaries and guide identifiers. Macro metrics include the 9 SITE-seq, 10 CIRCLE-seq or 44 GUIDE-seq guides with positive candidates. |
+| [control_contrasts.csv](data/control_contrasts.csv) | Table S5 | Controls for the SITE-seq Hamming distance (≤6), CIRCLE-seq CRISOT score coordinates and duplicate training inputs. Differences are left minus right, with paired guide-level 95% bootstrap intervals. The deletion control also reports each variant's mean AUPRC over three seeds. |
+| [deep_ablation.csv](data/deep_ablation.csv), [model_macro_ap_differences.csv](data/model_macro_ap_differences.csv), [sequence_ablation_differences.csv](data/sequence_ablation_differences.csv) | Tables S6A–C | Paired differences by guide and 95% intervals. A reports full representation minus ablated variant (the archive stores the reverse direction). B reports LightGBM minus CRISPR-IP. C compares two feature sets using paired differences averaged over three training seeds. |
 
-## 结果来源
+## Interpreting the comparisons
 
-`random_split.csv` 的 `source` 字段区分四种来源。分层随机划分的种子为 12345，阈值指标采用 0.5。同划分实验中的 AUPRC 采用 PR 曲线的梯形积分。
+The `source` field in `random_split.csv` identifies how each row was obtained. All same-split runs use split seed 12345. AUPRC is the trapezoidal area under the precision–recall curve. Threshold-based metrics use 0.5.
 
-- `project_model` 为本研究训练的 LightGBM。S1 的该行是在指定子集上重新计分。
-- `same_split_retrained` 为按相同外层划分重新训练的比较模型。DeepCRISPR 基线为从头监督训练的分类网络。CNN_std 和 CnnCrispr 在 CIRCLE-seq 上使用无缺口兼容子集。
-- `official_checkpoint` 为使用 CRISPR-MBTF 官方权重在 DeepCRISPR 测试集上重算的指标。[官方仓库](https://github.com/JahanGit/CRISPR-MBTF)
-- `paper_table3` 为原论文表 3 已发表的 SITE-seq、CIRCLE-seq 汇总值，保留原文三位小数。这两行没有本项目逐样本预测，测试样本数留空，仅列作参考。[原论文](https://doi.org/10.1093/bib/bbag216)
+- `project_model` refers to LightGBM fitted in this study. Table S1 reports its scores restricted to the compatible subset.
+- `same_split_retrained` identifies a baseline retrained on the same outer split. The DeepCRISPR baseline is its supervised classifier trained from scratch. On CIRCLE-seq, CNN_std and CnnCrispr use the subset with gap-free inputs.
+- `official_checkpoint` identifies the DeepCRISPR metrics recomputed with the [CRISPR-MBTF authors' weights](https://github.com/JahanGit/CRISPR-MBTF).
+- `paper_table3` identifies the SITE-seq and CIRCLE-seq summary metrics quoted from Table 3 of the [CRISPR-MBTF paper](https://doi.org/10.1093/bib/bbag216). They retain the authors' three-decimal precision. The rows serve as literature references and leave test-set size blank because this project has no per-record predictions for those runs.
 
-图 2 仅绘制具有逐行预测且覆盖完整测试集的模型。虚线为相应测试集的阳性比例。图 3 的误差线表示三个训练种子间的样本标准差。表 S5 中的 CIRCLE-seq 坐标对照保留 CRISOT，表 S4 的全部 LightGBM 对照移除 CRISOT，比较范围以各自实验为准。
+Figure 2 includes models with per-record predictions for the full test set. The dashed line shows that test set's positive fraction. Error bars in Figure 3 show the sample standard deviation across three training seeds.
 
-表 S5 中 `circle_coordinate_lookup` 比较按对齐列号与按 sgRNA 非缺口碱基序号查分，均保留汇总特征。两组宏 AP 为 0.3716 和 0.3682，按“对齐列号减 sgRNA 碱基序号”计算的导向序列平均配对差为 0.0035，95% 区间为 [−0.0196, 0.0269]。`circle_guide_coordinates` 则固定按 sgRNA 碱基序号查分，比较保留与删除汇总特征，得到 0.3682 和 0.1994。两行均来自 CIRCLE-seq 按导向序列分组得到的折外预测，先合并同一序列对的多种对齐。从原实验汇总 `circle_group_summary.json` 的 `models` 项归档各模型的 `pair_metrics.macro_ap` 与导向序列配对差；原实验表为 `table04_circle_group.md`。
+The CIRCLE-seq coordinate controls in Table S5 retain CRISOT. The LightGBM models in Table S4 use sequence-only features. In Table S5, `circle_coordinate_lookup` compares two ways to look up CRISOT scores while retaining the summary features. Indexing by alignment column gave macro AP 0.3716, and indexing by ungapped sgRNA position gave 0.3682. The paired difference across guides, calculated before rounding, was 0.0035 (95% interval −0.0196 to 0.0269). The next control, `circle_guide_coordinates`, holds indexing by ungapped sgRNA position fixed and compares including versus omitting summary features (0.3682 versus 0.1994).
 
-## SITE-seq 与 CIRCLE-seq 随机测试集的配对区间
+Both controls use out-of-fold predictions from CIRCLE-seq folds grouped by guide and average alternative alignments of a sequence pair before evaluation. The archived values come from `models` in the original experiment summary `circle_group_summary.json`, specifically `pair_metrics.macro_ap` and the paired differences by guide. The corresponding original experiment table was `table04_circle_group.md`.
 
-这两项事后补充分析在查看完整测试集上的 AUPRC 后，分别选取同划分参评基线中该指标最高者。SITE-seq 上 LightGBM 减 R-CRISPR 的 AUPRC 差为 0.0582，95% 区间为 [0.0398, 0.0953]。CIRCLE-seq 上 LightGBM 减 CRISPR-IP 的差为 0.0146，95% 区间为 [−0.0047, 0.0657]。
+## Paired AUPRC intervals on SITE-seq and CIRCLE-seq
 
-已有两组 LightGBM 与基线测试预测时，在仓库根目录运行下方最后一条命令即可复算。若需重新生成模型预测，在主模型环境运行前两行，在[基线环境](../baselines/README.md)运行随后三行，最后切回主模型环境计算区间。
+These post hoc comparisons used the same-split baseline with the highest observed full-test-set AUPRC on each dataset. LightGBM exceeded R-CRISPR by 0.0582 on SITE-seq (95% interval 0.0398 to 0.0953). Its difference from CRISPR-IP on CIRCLE-seq was 0.0146 (−0.0047 to 0.0657).
+
+If the four test prediction files are already available, run only the last command below. To generate the predictions, run the first two commands in the main model environment, the next three in the [baseline environment](../baselines/README.md), then return to the main environment for the interval calculation.
 
 ```bash
 python model/run_benchmark.py --dataset site
@@ -52,13 +56,15 @@ python baselines/train.py CRISPR-IP circle
 python results/random_split_paired.py
 ```
 
-程序读取 `data/raw/` 中的两个数据集和 `outputs/model/`、`outputs/baselines/` 中的四份测试预测，核对数据、行号及标签。在 SITE-seq 的 9 条及 CIRCLE-seq 的 10 条导向序列内分别有放回抽取相同数量的导向序列，将对应的全部测试记录一同纳入两模型的计算。每次重新计算两模型在合并记录上的梯形 AUPRC，取 LightGBM 减基线的差值。以种子 12345 重复 10,000 次，使用差值的第 2.5 和第 97.5 百分位作为区间端点。区间反映给定测试划分、固定预测与选定基线时的导向序列抽样变异；重新训练和重新选择基线造成的变异未计入。结果写入 `outputs/paper/random_split_paired.json`。
+The script reads both datasets from `data/raw/` and the four prediction files from `outputs/model/` and `outputs/baselines/`. After it verifies data, row indices and labels, it samples guides with replacement, drawing nine guides on SITE-seq and ten on CIRCLE-seq. Each draw includes all test records for the sampled guides and uses the same guide multiplicities for both models. It recomputes pooled trapezoidal AUPRC for each model and takes the difference (LightGBM minus baseline).
 
-## DeepCRISPR 主比较的配对区间
+The script uses seed 12345 and 10,000 draws. The 2.5th and 97.5th percentiles give the interval endpoints. The intervals describe variation from resampling guides, conditional on the split, predictions and selected baseline. Variation from retraining or reselecting the baseline is outside this calculation. Results are written to `outputs/paper/random_split_paired.json`.
 
-[配对区间归档](data/deep_paired.json)给出 LightGBM 与 CRISPR-MBTF 在同一批 30,647 条测试记录上的点估计和差值。整体 AUPRC 差值为 0.0460（LightGBM 减 CRISPR-MBTF），95% 百分位区间为 [0.0206, 0.0996]。归档还包含整体 AP、按导向序列等权的宏 AP 及其区间。
+## Paired interval on DeepCRISPR
 
-完成主数据和官方权重准备后，按以下顺序在仓库根目录运行。已有两个有效的测试分数文件时仅需第三条命令。MBTF 的依赖和权重准备方式见[基线说明](../baselines/README.md)。
+The [archived comparison](data/deep_paired.json) contains point estimates and differences for LightGBM and CRISPR-MBTF on the same 30,647 test records. The pooled AUPRC difference (LightGBM minus CRISPR-MBTF) was 0.0460, with a 95% percentile interval of 0.0206 to 0.0996. The archive also reports pooled AP and macro AP with their paired intervals.
+
+Prepare the main inputs and official checkpoint, then run the commands below. If you already have both test prediction files, run only the third command. The [baseline guide](../baselines/README.md) lists the CRISPR-MBTF dependencies and checkpoint preparation steps.
 
 ```bash
 python model/run_benchmark.py --dataset deepcrispr
@@ -66,10 +72,12 @@ python baselines/evaluate_mbtf.py --scope validation --predictions outputs/basel
 python results/deep_paired.py
 ```
 
-LightGBM 测试分数保存在 `outputs/model/deepcrispr_test_scores.npz`。脚本从冻结版 DeepCRISPR 数据重建种子 12345 的测试行并逐行核对双方标签，以导向序列前 20 位作为分组标识。在 29 条导向序列中有放回抽取 29 条，同一条导向序列在同一次抽样中出现的次数作为该组全部记录的权重，两模型始终使用相同抽样。使用固定种子 12345 重复 1,000 次，每次重新计算整体梯形 AUPRC、AP 和宏 AP。宏 AP 只对含阳性的导向序列等权汇总，原测试集共有 24 条。区间反映固定预测的导向序列抽样变异。结果写入 `outputs/paper/deep_paired.json`。
+The LightGBM scores are saved to `outputs/model/deepcrispr_test_scores.npz`. The comparison script reconstructs the test rows from the pinned DeepCRISPR dataset using split seed 12345. It checks both models' labels row by row and groups records by the first 20 guide positions. Each draw samples 29 guides with replacement from the 29 test guides. A guide's multiplicity weights all of its records equally for both models.
 
-## 定稿统计量来源
+With seed 12345, the script draws 1,000 samples and recomputes pooled trapezoidal AUPRC, pooled AP and macro AP in each one. Macro AP averages over guides with positive candidates, of which there are 24 in the original test set. The resulting intervals describe guide-sampling variation for the fixed predictions. Output is written to `outputs/paper/deep_paired.json`.
 
-表 8 与 S4 的树模型统计量来自三种子汇总 `three_seed_summary.json`；S6C 来自 `s4_audit.json` 中以导向序列为单位的配对结果。表 9 与 S6B 的随机划分行按共同测试行索引和标签核对四个模型的归档预测，再逐导向序列计算 AP；随机划分的差值区间以种子 12345 成对重采样 10,000 次。其余行取自各泛化任务的验证汇总，S6B 展示树模型减 CRISPR-IP 的差值。表 10 取自对应模型的同预算阈值评估记录，表 11、12 取自逐设备的服务器测速记录。表格命令只读取本目录的轻量归档，可离线运行。
+## Provenance of the archived summaries
 
-`regional_global_ablation.csv` 和 `guide_validation.csv` 保留的是早期固定配置结果；定稿的表 8 和 S4 使用上方列出的三种子归档。
+The tree-model results in Tables 8 and S4 come from the original three-seed summary, `three_seed_summary.json`. Table S6C uses the paired guide-level comparisons from `s4_audit.json`. For the random-split rows in Tables 9 and S6B, the archived predictions for the four models were matched on test row indices and labels before calculating AP for each guide. The paired intervals for these rows use 10,000 bootstrap draws with seed 12345. The remaining rows come from the generalization experiments. Table S6B consistently reports LightGBM minus CRISPR-IP.
+
+Table 10 comes from the shared-budget threshold comparison. Tables 11 and 12 come from server measurements by device. The renderer reads only the lightweight files in this directory and can run offline. The files `regional_global_ablation.csv` and `guide_validation.csv` retain earlier fixed-configuration results. The final Tables 8 and S4 use the three-seed archives identified above.

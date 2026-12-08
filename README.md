@@ -1,20 +1,20 @@
 # OffTargetRank-GBM
 
-OffTargetRank-GBM 用于对 CRISPR-Cas9 脱靶候选位点进行排序。本仓库收录论文《基于梯度提升树的 CRISPR-Cas9 脱靶位点排序：区域及全序列特征的跨导向序列与跨实验来源评估》的实现与实验结果。主模型将逐位置配对、区域与全序列统计输入 LightGBM，在数据提供时纳入 CRISOT 位置评分及表观遗传轨道。
+OffTargetRank-GBM is the code and results repository for *Ranking CRISPR-Cas9 Off-Target Sites with Gradient-Boosted Trees: Evaluating Regional and Sequence-Wide Features Across Guides and Assays*. The study asks how much regional and sequence-wide summaries add to position-level features in LightGBM, and how the resulting rankings compare with those of deep sequence models on new guides and across assays.
 
-| 我想做什么 | 从哪里开始 |
-| --- | --- |
-| 复现三个数据集的主模型 | [训练与测试入口](model/run_benchmark.py)，按下文命令运行 |
-| 准备数据、核对版本 | [数据来源与校验](data/README.md) |
-| 重算 CRISPR-MBTF 的 DeepCRISPR 指标，或重训对照模型 | [基线说明](baselines/README.md) |
-| 运行消融、未见导向序列、跨来源及重复输入对照 | [补充实验说明](experiments/README.md) |
-| 查看主表、评估范围及论文图表 | [归档结果与图表](results/README.md) |
+## Reproduce the manuscript tables
 
-只阅读论文结果时，可在仓库根目录执行 `python3 results/render.py --tables-only`。此命令只需 Python 标准库，从归档数值生成表 4–12、S1、S4–S6，写入 `outputs/paper/tables.md`。表 8 与 S4 使用三种子树模型汇总，表 9 使用固定配置的预测。
+From the repository root, run the following command with Python 3. It reads the archived results and requires only the standard library.
 
-## 运行主模型
+```bash
+python3 results/render.py --tables-only
+```
 
-在仓库根目录执行以下命令。推荐 Python 3.12，macOS 上的 LightGBM 需要 OpenMP 运行库，可通过 Homebrew 安装 `libomp`。
+Open `outputs/paper/tables.md` for Tables 4–12 and Supplementary Tables S1, S4, S5 and S6. Tables 8 and S4 summarize three training seeds for LightGBM. Table 9 compares four models using their fixed configurations. The [results guide](results/README.md) maps each table to its source files and explains how to regenerate Figures 2 and 3.
+
+## Train and evaluate LightGBM
+
+The commands below prepare the inputs and reproduce the DeepCRISPR random-split benchmark. Python 3.12 is recommended. On macOS, install the OpenMP runtime with `brew install libomp` if it is missing.
 
 ```bash
 python3.12 -m venv .venv
@@ -24,26 +24,35 @@ python data/prepare.py --download
 python model/run_benchmark.py --dataset deepcrispr
 ```
 
-如本地已有数据，可用 `python data/prepare.py --check` 校验已准备的文件。主模型按单个 CPU 线程训练。将数据集参数改为 `site` 或 `circle` 可单独运行对应任务，`all` 按顺序运行三项。输出保存于 `outputs/model/`，包括指标 JSON、LightGBM 模型以及包含测试行索引、标签、预测分数的 NPZ 文件。
+Use `--dataset site` for SITE-seq, `--dataset circle` for CIRCLE-seq, or `--dataset all` to run all three in sequence. Each fit uses one CPU thread. To verify existing input files against the archived checksums, run `python data/prepare.py --check`. The training script writes the fitted model, a metrics JSON file and an NPZ file containing test row indices, labels and scores to `outputs/model/`.
 
-| 固定随机划分 | 特征数 | 阳性权重 | 树数 | 测试记录 | AUPRC | F1 |
+### Results on the fixed random splits
+
+| Dataset | Features | Positive-class weight | Trees | Test records | AUPRC | F1 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | DeepCRISPR | 312 | 5 | 653 | 30,647 | 0.8285 | 0.7570 |
 | SITE-seq | 222 | 20 | 701 | 43,547 | 0.8796 | 0.7481 |
 | CIRCLE-seq | 229 | 20 | 1,200 | 116,990 | 0.7592 | 0.6070 |
 
-三个数据集各自按标签分层留出 20% 测试记录，划分种子为 12345。AUPRC 使用梯形积分，F1 使用固定阈值 0.5。主入口直接使用论文选定的配置。若要核对参数选择过程，可执行下列命令。
+Each dataset uses an 80/20 record-level split stratified by label (seed 12345). The model combines position-level features with regional and sequence-wide summaries, CRISOT scores and, for DeepCRISPR, epigenetic tracks. AUPRC is the trapezoidal area under the precision–recall curve across all test records. F1 uses a score threshold of 0.5.
+
+The training command uses the settings in the table. To repeat parameter selection within the training set, run:
 
 ```bash
 python model/run_benchmark.py --dataset deepcrispr --select-parameters
 ```
 
-该命令在外层训练集内另取 20% 为开发集（种子 12346），以开发集 AP 早停，并记录最佳轮数。DeepCRISPR 比较阳性权重 5、10、20、30、50，按开发集梯形 AUPRC 选取权重。SITE-seq 与 CIRCLE-seq 的阳性权重固定为 20。开发集选择记录写入 `outputs/model/*_selection.json`。
+This command sets aside 20% of the training records for validation (seed 12346). For each candidate positive-class weight, early stopping selects the number of trees using validation average precision (AP). On DeepCRISPR, the script then selects among weights 5, 10, 20, 30 and 50 using validation trapezoidal AUPRC. SITE-seq and CIRCLE-seq use a fixed weight of 20. Selection results are saved to `outputs/model/*_selection.json`.
 
-## 如何解读对照结果
+## Baselines and additional experiments
 
-DeepCRISPR 的 CRISPR-MBTF 指标来自作者权重在同一测试集上的复评。SITE-seq 与 CIRCLE-seq 的 CRISPR-MBTF 指标引自原论文表 3，属于文献参考。CIRCLE-seq 中支持全部测试记录的模型与仅支持 23 位无缺口输入的模型分表比较。逐项结果保留了指标来源与测试范围。[主表数据](results/data/random_split.csv) · [CRISPR-MBTF 原论文](https://doi.org/10.1093/bib/bbag216)
+| To reproduce or inspect | Start here |
+| --- | --- |
+| Dataset versions, download options and SHA-256 checksums | [Data guide](data/README.md) |
+| CRISPR-MBTF checkpoint evaluation and same-split baseline training | [Baseline guide](baselines/README.md) |
+| Feature ablations, held-out guides, cross-assay transfer and duplicate-input controls | [Experiment guide](experiments/README.md) |
+| Tables, figures, metric definitions and paired comparisons | [Results guide](results/README.md) |
 
-## 仓库与本地文件
+For DeepCRISPR, the CRISPR-MBTF metrics were recomputed from the authors' checkpoint on the same test records. The SITE-seq and CIRCLE-seq entries for CRISPR-MBTF are reference values from Table 3 of its original paper. For CIRCLE-seq, Table 6 covers the full test set, and Table S1 reports models evaluated on the subset compatible with 23-position, gap-free inputs. Each archived row identifies its source and test population. [Random-split results](results/data/random_split.csv) · [CRISPR-MBTF paper](https://doi.org/10.1093/bib/bbag216)
 
-源代码、输入文件清单及论文的轻量结果位于 Git 工作区。原始数据位于 `data/raw/`，公开权重和可选外部数据位于 `data/external/`，训练及绘图产物写入 `outputs/`。这些本地文件由 `.gitignore` 管理。基线的额外依赖和上游来源列在各模块说明中。
+The repository tracks source code, the input manifest and the archived results. Downloaded datasets go in `data/raw/`, optional external inputs and checkpoints in `data/external/`, and generated files in `outputs/`. Git ignores these directories.

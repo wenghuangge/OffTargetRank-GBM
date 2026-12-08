@@ -1,4 +1,4 @@
-"""R-CRISPR：复用CRISPR-M公开比较实现，明确不标作作者官方代码复现。"""
+"""Fit R-CRISPR using the baseline implementation distributed with CRISPR-M."""
 
 import train_net as runner
 import ast, argparse
@@ -13,8 +13,14 @@ runner.EXTRA_MANIFEST = dict(
     source_sha256=runner.common.sha(source),
     encoder_sha256=runner.common.sha(encoding),
     adapter_sha256=runner.common.sha(runner.Path(__file__)),
-    implementation_origin="CRISPR-M公开基线实现，非已核验的R-CRISPR作者仓库",
-    compatibility="tf.nn.relu替换为等价Keras ReLU，避免Keras3符号张量错误",
+    implementation_origin=(
+        "Third-party R-CRISPR baseline from the public CRISPR-M repository. "
+        "An author-maintained implementation has not been verified."
+    ),
+    compatibility=(
+        "Use the equivalent Keras ReLU layer in place of tf.nn.relu for "
+        "symbolic tensor compatibility with Keras 3."
+    ),
 )
 tree = ast.parse(encoding.read_text())
 scope = {"np": runner.np}

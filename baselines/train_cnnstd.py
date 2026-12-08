@@ -1,4 +1,4 @@
-"""CNN_std Keras基线，复用CRISPR-M副本；仅在支持的无缺口23nt子集训练/测试。"""
+"""Fit and evaluate the CRISPR-M Keras implementation of CNN_std on gap-free 23-nt pairs."""
 
 import train_net as runner
 import argparse, ast
@@ -16,9 +16,18 @@ runner.EXTRA_MANIFEST = dict(
     source_sha256=runner.common.sha(source),
     encoder_sha256=runner.common.sha(encoder),
     adapter_sha256=runner.common.sha(runner.Path(__file__)),
-    implementation_origin="CRISPR-M仓库中的CNN_std Keras副本，非TF权重版本",
-    scope="同一外部分割的23nt无缺口支持子集；不代表完整CIRCLE测试",
-    protocol_change="完整支持训练子集单次训练，训练损失早停，最多200轮",
+    implementation_origin=(
+        "Keras implementation of CNN_std from CRISPR-M, trained without "
+        "loading TensorFlow checkpoint weights."
+    ),
+    scope=(
+        "Gap-free 23-nt records from the fixed outer split. These records "
+        "cover only part of the CIRCLE-seq test set."
+    ),
+    protocol_change=(
+        "One fit on all compatible training records, with early stopping on "
+        "training loss and a limit of 200 epochs."
+    ),
 )
 
 
@@ -65,7 +74,7 @@ def encode(frame, col):
     pairs = []
     for i, (a, b) in enumerate(zip(frame[col].astype(str), frame.off_seq.astype(str))):
         a, b = a.upper(), b.upper()
-        # 24位中双方共有的前导补齐可移除；单侧缺口不能丢弃或压缩。
+        # Remove shared leading padding from a 24-column alignment and retain one-sided gaps for filtering.
         if len(a) == len(b) == 24 and a[0] in "_-" and b[0] in "_-":
             a, b = a[1:], b[1:]
         if len(a) != 23 or len(b) != 23:

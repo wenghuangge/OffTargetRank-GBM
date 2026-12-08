@@ -1,4 +1,4 @@
-"""CnnCrispr作者分类架构与公开GloVe初始化；冻结外部分割的支持子集。"""
+"""Fit CnnCrispr with the authors' GloVe embeddings on compatible records in the fixed split."""
 
 import train_net as runner
 import argparse, ast
@@ -17,11 +17,28 @@ runner.EXTRA_MANIFEST = dict(
     adapter_sha256=runner.common.sha(runner.Path(__file__)),
     encoder_sha256=runner.common.sha(root / "CnnCrispr_code/data_preprocess.py"),
     learning_rate=0.01,
-    scope="同一外部分割的23nt无缺口支持子集；采用作者公开GloVe初始化，非原论文测试协议",
-    implementation_origin="作者model1分类架构；Model_twoset的优化器/平衡采样；公开GloVe初始化",
-    protocol_change="只训练一次；训练损失早停；最多20轮；不使用测试集作验证或调整学习率",
-    sampling="每批256阴性+256有放回阳性，阴性每轮打乱，尾部不足256丢弃（作者规则）",
-    embedding_provenance="复用作者DeepCRISPR来源的无监督16种配对词向量；未在当前SITE/CIRCLE测试集重新预训练",
+    scope=(
+        "Gap-free 23-nt records from the fixed outer split, initialized with the released "
+        "GloVe embeddings. The original paper used a different test protocol."
+    ),
+    implementation_origin=(
+        "The authors' model1 classifier with the Model_twoset optimizer and balanced "
+        "sampler, initialized with their released GloVe embeddings."
+    ),
+    protocol_change=(
+        "One fit with early stopping on training loss, for up to 20 epochs. The test "
+        "set is held out from validation and learning-rate selection."
+    ),
+    sampling=(
+        "Each batch uses 256 shuffled negatives and 256 positives sampled with "
+        "replacement. Negatives are reshuffled each epoch. The sampler drops the "
+        "last batch if fewer than 256 negatives remain."
+    ),
+    embedding_provenance=(
+        "The authors trained the 16 base-pair embeddings on DeepCRISPR without "
+        "labels. This run reuses their embeddings without pretraining on the "
+        "SITE-seq or CIRCLE-seq test sets."
+    ),
 )
 
 
@@ -82,7 +99,7 @@ def encode(frame, col):
             a, b = a[1:], b[1:]
         if len(a) != 23 or len(b) != 23:
             continue
-        # N表示未指定PAM碱基，与其他序列基线采用同样的候选碱基替换。
+        # Replace an unspecified guide base (N in the PAM) with the aligned candidate base.
         a = "".join(y if x == "N" else x for x, y in zip(a, b))
         if set(a + b) - set(idx):
             continue
@@ -106,7 +123,9 @@ def ds(x, y=None, training=False):
     steps = len(negative) // 256
     rng = np.random.default_rng(123)
     if not steps or not len(positive):
-        raise ValueError("平衡采样需要至少256阴性及1阳性")
+        raise ValueError(
+            "Balanced sampling requires at least 256 negative records and one positive record."
+        )
 
     def batches():
         order = rng.permutation(negative)

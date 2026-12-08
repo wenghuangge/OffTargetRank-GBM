@@ -1,24 +1,24 @@
-# 消融与补充验证
+# Ablations and generalization experiments
 
-本目录复用 [主模型的特征构建与固定参数](../model/run_benchmark.py)。所有命令从仓库根目录运行，先按根目录说明准备输入并安装依赖。LightGBM 和数值库默认使用单 CPU 线程。
+These experiments share the [main model's feature construction and parameter settings](../model/run_benchmark.py). Run the commands from the repository root after preparing the inputs and installing the dependencies described in the [main README](../README.md). LightGBM and its numerical libraries default to one CPU thread.
 
-## 运行方式
+## Choose a task and feature set
 
-每次运行指定一个数据集和一个特征配置。省略 `--variant` 会列出该任务支持的配置。指定配置但不加 `--run` 只检查划分并显示各折样本数。加 `--run` 后开始训练。完整配置结果放在 `outputs/experiments/<任务>/<数据集>/<配置>/<训练种子>/`，包含输入文件 SHA-256、每折训练／测试行号、标签、预测和汇总指标。已有完整输出时会提示使用新的 `--output-dir`。
+Each invocation of `experiments/run.py` evaluates one dataset and one feature set. Omit `--variant` to list the available variants. Supply a variant without `--run` to inspect fold sizes. Add `--run` to train. The output directory is `outputs/experiments/<task>/<dataset>/<variant>/<training-seed>/`. It contains input checksums, train and test row indices for each fold, labels, predictions and summary metrics. To repeat a run whose directory already exists, choose a new `--output-dir`.
 
-| 命令中的任务 | 数据集 | 对应论文实验 | 配置示例 |
-|---|---|---|---|
-| `ablation` | `deepcrispr` | 表 7，固定随机测试集，默认种子 12345。论文对三个训练种子取均值 | `full`、`no_summary`、`no_epi`、`no_crisot`、`no_guide_id`，另有三种 `epi_*` 压缩表示 |
-| `ablation` | `site`、`circle` | 表 8，随机划分四组消融，均保留 36 项配对组成计数 | `no_summary`、`global_only`、`regional_only`、`full` |
-| `unseen` | `site`、`circle` | 补充表 S4，按导向序列分层分组五折，固定树数 | `position`、`global`、`regional`、`CRISPR-Net` |
-| `transfer` | `site` | 补充表 S4，SITE-seq 训练、GUIDE-seq 测试 | 同 `unseen` |
-| `overlap` | `circle` | 补充表 S5，固定测试记录，比较三个训练集 | `original`、`purge_exact`、`matched_removal` |
-| `support` | `site` | 补充表 S5，仅使用前 20 位汉明距离 ≤6 的训练与测试记录 | `with_sums`、`without_sums` |
-| `coordinates` | `circle` | 补充表 S5，保留 CRISOT，按 sgRNA 碱基序号查分，在该坐标规则下比较汇总特征 | `with_sums`、`without_sums` |
+| Task | Dataset | Manuscript comparison | Variants |
+| --- | --- | --- | --- |
+| `ablation` | `deepcrispr` | Table 7. Fixed random test set, averaged over three training seeds | `full`, `no_summary`, `no_epi`, `no_crisot`, `no_guide_id` and three `epi_*` encodings |
+| `ablation` | `site`, `circle` | Table 8. Four random-split feature sets, each retaining the 36 pair-composition counts | `no_summary`, `global_only`, `regional_only`, `full` |
+| `unseen` | `site`, `circle` | Table S4. Five folds grouped by guide, with a fixed tree count for LightGBM | `position`, `global`, `regional`, `CRISPR-Net` |
+| `transfer` | `site` | Table S4. Train on SITE-seq and test on GUIDE-seq | Same as `unseen` |
+| `overlap` | `circle` | Table S5. Three training sets evaluated on the same CIRCLE-seq test records | `original`, `purge_exact`, `matched_removal` |
+| `support` | `site` | Table S5. Restrict both training and test records to Hamming distance ≤6 across the first 20 alignment columns | `with_sums`, `without_sums` |
+| `coordinates` | `circle` | Table S5. Retain CRISOT, look up scores by ungapped sgRNA position and compare the two feature sets | `with_sums`, `without_sums` |
 
-### 随机划分
+### Random splits
 
-每个配置使用主实验的树数、阳性权重和分层 80%／20% 划分。默认按发布代码重新拟合完整模型。以下示例生成 SITE-seq 上“全序列求和”与“无求和”的配对结果。
+Each variant uses the main experiment's tree count, positive-class weight and stratified 80/20 split. For example, these commands fit and compare two SITE-seq models that differ in whether they include sequence-wide sums.
 
 ```bash
 python experiments/run.py ablation --dataset site --variant global_only --run
@@ -26,9 +26,11 @@ python experiments/run.py ablation --dataset site --variant no_summary --run
 python experiments/compare.py ablation --dataset site --left global_only --right no_summary
 ```
 
-DeepCRISPR 三种子消融与 CIRCLE-seq 重复输入对照需先分别以 `--seed 12345`、`--seed 23456`、`--seed 34567` 运行每个配置，再调用比较脚本。随机划分的 AUPRC 在原始测试记录上按梯形积分计算。三种子比较先对每条导向序列的 AP 在种子间取均值，再按导向序列配对重采样。
+For the DeepCRISPR ablation and the CIRCLE-seq overlap experiment, run each variant with `--seed 12345`, `--seed 23456` and `--seed 34567` before running the comparison script. For other LightGBM tasks the runner accepts seed 12345. To reproduce Tables 8 and S4, render the [archived three-seed summaries](../results/README.md).
 
-### 未见导向序列和跨来源
+Random-split AUPRC uses trapezoidal integration over the precision–recall curve for the original test records. For paired comparisons across three training seeds, the script first averages each guide's AP across seeds, then resamples guides with the same draws for both variants.
+
+### Unseen guides and cross-assay transfer
 
 ```bash
 python experiments/run.py unseen --dataset circle --variant regional
@@ -37,21 +39,21 @@ python data/prepare.py --download --with-guide-seq
 python experiments/run.py transfer --dataset site --variant position --run
 ```
 
-`transfer` 的训练集来自 SITE-seq，外部测试文件默认为 `data/external/GUIDEseq_test.csv`（可用 `--external` 指定）。外部导向序列须与三个主数据集互斥，故也要准备 DeepCRISPR 与 CIRCLE-seq 主数据。源文件来自 [CrisprPr 的固定仓库版本](https://github.com/mochew/CrisprPr/blob/d207ce0b5e5f7c1d9ba47d5d0f19edc8f2beafc2/data/test_data/GUIDEseq_test.csv)。
+The transfer task trains on SITE-seq. The external GUIDE-seq input defaults to `data/external/GUIDEseq_test.csv`. Use `--external` to supply its path. The script excludes test guides that occur in any of the three main datasets, so it also needs the DeepCRISPR and CIRCLE-seq inputs. [Pinned GUIDE-seq dataset from CrisprPr](https://github.com/mochew/CrisprPr/blob/d207ce0b5e5f7c1d9ba47d5d0f19edc8f2beafc2/data/test_data/GUIDEseq_test.csv)
 
-这两类任务去除 CRISOT 与导向序列标识。`global` 在位置特征上同时增加配对组成计数和全序列求和，`regional` 进一步增加区域求和。对同一生物学序列对的多种对齐取预测均值，正例数为零的导向序列不参与宏平均。跨来源测试经筛选后训练序列对为 187,330，测试序列对为 1,163,904；57 条测试导向序列中，44 条参与宏 AP 和 Recall@K 计算。
+The `unseen` and `transfer` tasks omit CRISOT scores, their derived summaries and guide identifiers. Starting from position-level features, `global` adds pair-composition counts and sequence-wide sums. The `regional` variant also adds regional sums. The evaluator averages the predictions for alternative alignments of the same guide–candidate pair. It then computes macro AP and macro Recall@K over guides with at least one positive candidate. After filtering, the transfer experiment contains 187,330 training pairs and 1,163,904 test pairs. Of the 57 test guides, 44 contribute to the macro metrics.
 
-SITE-seq 的 9 条导向序列和 CIRCLE-seq 的 10 条导向序列沿用论文实验存档中的五折分配。[`guide_folds.json`](guide_folds.json) 按数据集及第 0 至 4 折列出该折的测试与内部开发导向序列，以去除对齐缺口和 PAM 后的导向序列的 SHA-256 值标识。LightGBM 与 CRISPR-Net 在各自环境中读取同一份分配。内部开发导向序列仅用于需要选树数的 `support` 与 `coordinates` 实验。
+The [fold assignments](guide_folds.json) specify the test and inner development guides for folds 0–4, covering nine SITE-seq guides and ten CIRCLE-seq guides. Each guide is identified by the SHA-256 digest of its sequence after removal of alignment gaps and the PAM. LightGBM and CRISPR-Net use the same assignments in their respective environments. Only the `support` and `coordinates` tasks use the inner development guides to select the tree count.
 
-在同一随机种子下，scikit-learn 1.8.0 原生分组器重新生成的测试折在两个数据集上均为 0/5 折与原折编号完全一致。读取固定分配后，1.6.1 和 1.8.0 中两个数据集的全部 10 折训练与测试行索引均与原存档逐行一致，`support` 与 `coordinates` 的内部拟合和开发集也已核对。
+Regenerating the splits with the same seed and scikit-learn 1.8.0 produced a different set of test guides at every original fold number on both datasets. Loading the archived assignments reproduced the original training and test indices for all ten folds under both scikit-learn 1.6.1 and 1.8.0. The inner fitting and development indices for `support` and `coordinates` were also checked against the archive.
 
-如需训练 CRISPR-Net，按 [基线说明](../baselines/README.md) 单独准备 TensorFlow 环境与作者编码、架构源文件，再将配置指定为 `--variant CRISPR-Net`。该网络训练种子为 123，最多 100 轮，以训练损失早停。
+To fit CRISPR-Net, prepare the TensorFlow environment, encoder and model definition using the [baseline instructions](../baselines/README.md), then use `--variant CRISPR-Net`. This variant uses training seed 123 and monitors training loss for early stopping, with a cap of 100 epochs.
 
-### 受控诊断
+### Controls for input overlap, distance and score coordinates
 
-`overlap` 在三个训练种子下固定 CIRCLE-seq 原始随机测试集。定向删减剔除训练集中和测试对齐输入相同的 811 条记录；匹配对照按导向序列和标签各层随机删除等量记录。评估单位为原始测试记录。
+The `overlap` task uses the same CIRCLE-seq random test set for all three training seeds. The `purge_exact` variant removes the 811 training records whose aligned inputs also occur in the test set. The `matched_removal` variant removes the same number of records at random within each guide and label group. Each original test record contributes one prediction to the evaluation.
 
-`support` 和 `coordinates` 使用导向序列分组五折。每折训练集合内部留出一部分导向序列，以宏 AP 选树数，再对外层训练数据拟合。两个配置均保留 36 项配对组成计数。SITE-seq 的范围对照移除 CRISOT，CIRCLE-seq 的坐标对照保留 CRISOT。坐标对照按唯一生物学序列对汇总。
+The `support` and `coordinates` tasks use five folds grouped by guide. Within each outer training set, the script holds out guides to select the tree count by macro AP, then refits on all outer training records. Both feature configurations retain the 36 pair-composition counts. The SITE-seq distance control drops CRISOT. The CIRCLE-seq coordinate control retains CRISOT and averages scores across alignments of each unique sequence pair.
 
 ```bash
 python experiments/run.py support --dataset site --variant with_sums --run
@@ -59,4 +61,4 @@ python experiments/run.py support --dataset site --variant without_sums --run
 python experiments/compare.py support --dataset site --left with_sums --right without_sums
 ```
 
-`compare.py` 的差值方向为左侧配置减右侧配置，给出固定预测上的导向序列配对自举 95% 区间。置信区间针对宏指标；多种子整体 AUPRC 另报均值和样本标准差。更多原始训练记录保存在作者本地实验档案中。
+`compare.py` reports the left variant minus the right variant. Its 95% intervals come from a paired guide-level bootstrap of fixed predictions and apply to the macro metrics. For multi-seed runs, it also reports the mean and sample standard deviation of pooled AUPRC. Additional original training logs are held in the authors' experiment archive.

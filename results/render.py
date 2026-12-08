@@ -84,12 +84,12 @@ def control_table():
 
 
 TASKS = {
-    "random_site": "SITE-seq，随机", "random_circle": "CIRCLE-seq，随机",
-    "site": "SITE-seq，未见导向序列", "circle": "CIRCLE-seq，未见导向序列",
+    "random_site": "SITE-seq, random split", "random_circle": "CIRCLE-seq, random split",
+    "site": "SITE-seq, held-out guides", "circle": "CIRCLE-seq, held-out guides",
     "transfer": "SITE-seq → GUIDE-seq",
 }
 MODELS = ("LightGBM", "CRISPR-Net", "R-CRISPR", "CRISPR-IP")
-REPRESENTATIONS = {"position": "位置", "global": "位置＋全局", "regional": "位置＋全局＋区域"}
+REPRESENTATIONS = {"position": "Positional", "global": "Positional + global", "regional": "Positional + global + regional"}
 GUIDE_METRICS = ("macro_ap", "macro_recall_at_20", "macro_recall_at_50")
 
 
@@ -108,7 +108,10 @@ def interval(delta, low, high):
 def granularity_table():
     data = read_csv("regional_global_three_seeds.csv")
     groups = {(row["dataset"], row["configuration"]): row for row in data}
-    labels = {"no_summary": "无", "global_only": "仅全序列", "regional_only": "仅区域", "full": "区域与全序列"}
+    labels = {
+        "no_summary": "None", "global_only": "Sequence-wide only",
+        "regional_only": "Regional only", "full": "Regional and sequence-wide",
+    }
     rows = []
     for config, label in labels.items():
         cells = [label]
@@ -119,7 +122,7 @@ def granularity_table():
                 value = mean_and_sd(row, metric)
                 cells.append(f"**{value}**" if float(row[metric + "_mean"]) == best else value)
         rows.append(cells)
-    return markdown_table(["求和特征", "SITE-seq AUPRC", "SITE-seq F1", "CIRCLE-seq AUPRC", "CIRCLE-seq F1"], rows)
+    return markdown_table(["Sum features", "SITE-seq AUPRC", "SITE-seq F1", "CIRCLE-seq AUPRC", "CIRCLE-seq F1"], rows)
 
 
 def ranking_table():
@@ -128,7 +131,7 @@ def ranking_table():
         scores = [float(row[model]) for model in MODELS]
         values = [f"**{v:.4f}**" if v == max(scores) else f"{v:.4f}" for v in scores]
         rows.append([TASKS[row["task"]], row["positive_guides"], *values])
-    return markdown_table(["任务", "含阳性的导向序列数", *MODELS], rows)
+    return markdown_table(["Test task", "Guides with positives", *MODELS], rows)
 
 
 def threshold_table():
@@ -137,7 +140,7 @@ def threshold_table():
         rows.append([r["model"], f"{float(r['threshold']):.6f}",
                      *[f"{float(r[k]):.4f}" for k in ("precision", "recall", "f1")],
                      f"{int(r['tp']):,}", f"{int(r['fp']):,}"])
-    return markdown_table(["模型", "阈值", "精确率", "召回率", "F1", "TP", "FP"], rows)
+    return markdown_table(["Model", "Threshold", "Precision", "Recall", "F1", "TP", "FP"], rows)
 
 
 def inference_table():
@@ -152,8 +155,8 @@ def inference_table():
         dataset = {"circle": "CIRCLE-seq", "deep": "DeepCRISPR"}[ds]
         values = [f"{times[key]:.3f}" if key in times else "—"
                   for key in (("cpu", "1"), ("cpu", "4"), ("cuda", "1"))]
-        rows.append([f"{dataset}，{n:,}", model, *values])
-    return markdown_table(["候选集与规模", "模型", "CPU ×1", "CPU ×4", "GPU"], rows)
+        rows.append([f"{dataset}, {n:,}", model, *values])
+    return markdown_table(["Dataset and record count", "Model", "CPU ×1", "CPU ×4", "GPU"], rows)
 
 
 def training_table():
@@ -165,7 +168,8 @@ def training_table():
         rows.append([r["model"], device, r["rounds"], f"{float(r['encoding_s']):.2f}",
                      f"{float(r['fit_s']):.2f}", f"{float(r['process_peak_rss_mib']):,.1f}",
                      f"{float(gpu):,.1f}" if gpu else "—"])
-    return markdown_table(["模型", "设备", "树数或训练轮数", "编码（秒）", "拟合（秒）", "主存（MiB）", "显存（MiB）"], rows)
+    return markdown_table(["Model", "Device", "Trees or epochs", "Encoding (s)", "Fitting (s)",
+                           "Peak host memory (MiB)", "Peak GPU memory (MiB)"], rows)
 
 
 def validation_tables():
@@ -176,7 +180,9 @@ def validation_tables():
         for name in (*REPRESENTATIONS, *MODELS[1:]):
             row = data[task, name]
             rows.append([REPRESENTATIONS.get(name, name), *[mean_and_sd(row, k) for k in GUIDE_METRICS]])
-        panels.extend([TASKS[task], markdown_table(["模型及输入", "宏 AP", "宏 Recall@20", "宏 Recall@50"], rows)])
+        panels.extend([TASKS[task], markdown_table(
+            ["Model or input representation", "Macro AP", "Macro Recall@20", "Macro Recall@50"], rows
+        )])
     return "\n\n".join(panels)
 
 
@@ -202,10 +208,13 @@ def paired_tables(ablations):
                 cells.append(interval(*[float(r[k]) for k in ("delta", "low", "high")]))
             rows_c.append(cells)
     return "\n\n".join([
-        "A　完整表示减对照配置", markdown_table(["对照配置", "宏 AP 差 [95% 区间]"], rows_a),
-        "B　LightGBM 减 CRISPR-IP", markdown_table(["任务", "含阳性的导向序列数", "宏 AP 差 [95% 区间]"], rows_b),
-        "C　三种子纯序列消融", markdown_table(["任务", "表示比较（左减右）", "宏 AP 差 [95% 区间]",
-                                         "宏 Recall@20 差 [95% 区间]", "宏 Recall@50 差 [95% 区间]"], rows_c),
+        "A. Full representation minus comparison configuration",
+        markdown_table(["Comparison configuration", "Difference in macro AP [95% CI]"], rows_a),
+        "B. LightGBM minus CRISPR-IP",
+        markdown_table(["Test task", "Guides with positives", "Difference in macro AP [95% CI]"], rows_b),
+        "C. Sequence-only ablations across three training seeds",
+        markdown_table(["Test task", "Representations (left minus right)", "Difference in macro AP [95% CI]",
+                        "Difference in macro Recall@20 [95% CI]", "Difference in macro Recall@50 [95% CI]"], rows_c),
     ])
 
 
@@ -239,12 +248,18 @@ def write_tables(output, main_rows, ablations):
     sections.extend([
         "## Table 8. Regional/global ablation (three training seeds, mean ± sample SD)", granularity_table(),
         "## Table 9. Macro AP on shared test populations",
-        "随机任务使用完整树模型、按记录评价；两项未见导向序列和跨来源任务使用纯序列输入、按唯一序列对评价。", ranking_table(),
+        "Random splits used the full LightGBM feature set and scored each test record. "
+        "The two held-out-guide tests and the cross-assay test used sequence-only inputs "
+        "and scored each distinct sequence pair once.", ranking_table(),
         "## Table 10. CIRCLE-seq thresholds (shared fitting and development data)", threshold_table(),
         "## Table 11. Encoding and inference (median seconds over three runs)", inference_table(),
         "## Table 12. SITE-seq training (one fold, 162,441 records)", training_table(),
         "## Table S4. Unseen-guide and cross-assay validation",
-        "含阳性的导向序列分别为 9、10、44 条。树模型为三种子均值 ± 样本标准差，序列网络为单种子。", validation_tables(),
+        "Averages give equal weight to each guide with at least one positive candidate "
+        "(9 guides for SITE-seq, 10 for CIRCLE-seq and 44 for GUIDE-seq). For LightGBM, "
+        "global features include pair composition and sequence-wide counts. LightGBM results "
+        "are means ± sample standard deviations across three training seeds. Each sequence "
+        "network was trained with one seed.", validation_tables(),
         "## Table S5. Candidate range, CRISOT coordinates and repeated inputs", control_table(),
         "## Table S6. Paired differences and 95% guide-bootstrap intervals", paired_tables(ablations),
     ])
